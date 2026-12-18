@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snip — URL Shortener & Analytics</title>
+<meta name="description" content="Shorten long URLs with Base62 codes, custom aliases, expiry, QR codes and click analytics.">
+<style>
+*{box-sizing:border-box;margin:0} :root{--bg:#070812;--card:#111124;--card2:#171732;--line:#26264a;--txt:#f4f4ff;--mut:#9a9ac0;--acc:#7c5cff;--acc2:#00d4ff;--grn:#2ee6a8;--red:#ff5c7a;--amb:#ffb547}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 15% -10%,#2a1b6e88,transparent),radial-gradient(800px 450px at 95% 0,#003a4d88,transparent),var(--bg);color:var(--txt);min-height:100vh}
+a{color:var(--acc2)} button,input,select{font:inherit} button{cursor:pointer}
+.wrap{max-width:1180px;margin:auto;padding:22px 18px 60px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:6px 0 22px}
+.logo{font-size:24px;font-weight:900;letter-spacing:-.5px}.logo span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{border:1px solid var(--line);background:#ffffff0d;padding:7px 12px;border-radius:99px;color:var(--mut);font-size:13px}
+.hero{text-align:center;padding:26px 10px 28px}.hero h1{font-size:clamp(34px,6vw,62px);line-height:1.02;letter-spacing:-1.5px}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--acc),var(--acc2),var(--grn));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--mut);max-width:640px;margin:14px auto 0;line-height:1.6}
+.card{background:linear-gradient(180deg,#ffffff0d,#ffffff05);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 20px 50px #0006;backdrop-filter:blur(8px)}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}@media(max-width:860px){.grid{grid-template-columns:1fr}}
+label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);display:block;margin:14px 0 7px}
+input,select{width:100%;background:#0b0b1e;border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:13px 14px;outline:none}input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px #7c5cff33}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+.btn{border:0;border-radius:12px;padding:13px 18px;font-weight:800;background:linear-gradient(90deg,var(--acc),#4f8cff);color:#fff;width:100%;margin-top:18px}
+.btn:hover{filter:brightness(1.12)} .ghost{background:#ffffff10;border:1px solid var(--line);color:var(--txt);width:auto;margin:0;padding:9px 13px;font-size:13px}
+.small{font-size:13px;color:var(--mut);line-height:1.55}.err{color:var(--red);font-size:13px;margin-top:10px;min-height:18px}
+.result{display:none;margin-top:16px;border:1px dashed #3d3d78;border-radius:14px;padding:14px;background:#0b0b1e}
+.result.show{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.result img{border-radius:10px;background:#fff;padding:6px}
+.short{font-size:20px;font-weight:900;word-break:break-all}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}@media(max-width:700px){.stats{grid-template-columns:1fr 1fr}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}.stat b{font-size:28px;display:block}.stat span{color:var(--mut);font-size:13px}
+h2{font-size:19px;margin-bottom:6px} h3{font-size:15px;margin:18px 0 10px}
+.link{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:14px;border:1px solid var(--line);border-radius:14px;margin-top:10px;background:#0d0d21;cursor:pointer}
+.link.sel{border-color:var(--acc);box-shadow:0 0 0 2px #7c5cff44}.link .code{font-weight:900;color:var(--acc2)}.link .long{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px}
+.badge{font-size:11px;padding:3px 8px;border-radius:99px;background:#2ee6a822;color:var(--grn);font-weight:800}.badge.exp{background:#ff5c7a22;color:var(--red)}.badge.soon{background:#ffb54722;color:var(--amb)}
+.clicks{text-align:center;min-width:64px}.clicks b{font-size:22px;display:block}.clicks span{font-size:11px;color:var(--mut)}
+.iconbtn{background:#ffffff10;border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:7px 9px;font-size:12px}
+canvas{width:100%;height:230px;display:block}
+.bar-row{display:grid;grid-template-columns:110px 1fr 36px;gap:10px;align-items:center;margin:9px 0;font-size:13px}
+.track{height:9px;background:#ffffff12;border-radius:99px;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:99px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap}.toolbar input{flex:1;min-width:180px}.toolbar select{width:auto}
+.empty{text-align:center;color:var(--mut);padding:28px 10px}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}@media(max-width:760px){.how{grid-template-columns:1fr}}
+code{background:#ffffff14;padding:2px 6px;border-radius:6px;font-size:12px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,80px);background:#1c1c3d;border:1px solid var(--line);padding:12px 18px;border-radius:12px;transition:.3s;z-index:9;box-shadow:0 16px 40px #0009;max-width:92vw;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+.modal{display:none;position:fixed;inset:0;background:#000a;z-index:8;place-items:center;padding:18px}.modal.show{display:grid}
+.modal .box{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:24px;max-width:440px;width:100%;text-align:center}
+.spin{width:38px;height:38px;border:4px solid #ffffff22;border-top-color:var(--acc2);border-radius:50%;margin:14px auto;animation:s .7s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+footer{text-align:center;color:var(--mut);font-size:13px;margin-top:34px;line-height:1.7}
+</style></head><body><div class="wrap">
+<nav><div class="logo">✂️ Snip<span>.</span></div><div class="pill">Base62 · QR · Analytics · localStorage</div></nav>
+<header class="hero"><h1>Long URL in.<br><em>Short link + analytics out.</em></h1>
+<p>Custom alias, expiry, QR code aur har click ka data — clicks per day, referrer aur device. Ye frontend simulation hai: real service me server <code>302 Redirect</code> bhejta hai.</p></header>
+
+<section class="card">
+<h2>🔗 Shorten a URL</h2><p class="small">Paste a long URL. Empty alias = auto Base62 code generate hoga.</p>
+<label>Long URL</label><input id="longUrl" type="url" placeholder="https://example.com/very/long/path?utm_source=..." value="">
+<div class="row"><div><label>Custom alias (optional)</label><input id="alias" placeholder="my-link" maxlength="30"></div>
+<div><label>Expiry</label><select id="expiry"><option value="0">Never expires</option><option value="3600000">1 hour</option><option value="86400000">1 day</option><option value="604800000" selected>7 days</option><option value="2592000000">30 days</option></select></div></div>
+<button class="btn" id="createBtn">Shorten URL →</button><div class="err" id="err"></div>
+<div class="result" id="result"></div>
+</section>
+
+<div class="stats">
+<div class="stat"><b id="stLinks">0</b><span>Total links</span></div>
+<div class="stat"><b id="stClicks">0</b><span>Total clicks</span></div>
+<div class="stat"><b id="stToday">0</b><span>Clicks today</span></div>
+<div class="stat"><b id="stExpired">0</b><span>Expired links</span></div>
+</div>
+
+<div class="grid">
+<section class="card"><h2>📋 My Links</h2><p class="small">Link pe click = analytics select. ▶ = redirect simulate + click record.</p>
+<div class="toolbar" style="margin-top:14px"><input id="search" placeholder="Search code / URL…"><select id="sort"><option value="new">Newest</option><option value="clicks">Most clicks</option><option value="old">Oldest</option></select></div>
+<div id="links"></div>
+<div class="actions"><button class="ghost" id="exportBtn">⬇ Export JSON</button><button class="ghost" id="seedBtn">↺ Restore demo data</button><button class="ghost" id="clearBtn">🗑 Clear all</button></div>
+</section>
+
+<section class="card"><h2>📊 Analytics</h2><p class="small" id="analyticsTitle">All links</p>
+<div class="toolbar" style="margin-top:12px"><select id="range"><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select>
+<button class="ghost" id="allBtn">View all links</button></div>
+<h3>Clicks per day</h3><canvas id="chart" width="600" height="230"></canvas>
+<h3>Referrer</h3><div id="referrers"></div>
+<h3>Device</h3><div id="devices"></div>
+<h3>Recent clicks</h3><div id="recent" class="small"></div>
+</section></div>
+
+<div class="how">
+<div class="card"><h2>1 · Base62 code</h2><p class="small">Alphabet <code>0-9 a-z A-Z</code> (62 chars). Counter/ID ko Base62 me encode karo → <code>100000 → 4c92</code>. 6 chars = 62⁶ ≈ 56.8 billion links.</p></div>
+<div class="card"><h2>2 · 302 Redirect</h2><p class="small">Visitor short link kholta hai → server code lookup → click record (time, referrer, device) → <code>302 Location: long-url</code>. 302 (not 301) taaki har click server se guzre aur count ho.</p></div>
+<div class="card"><h2>3 · Expiry & index</h2><p class="small">Expired link pe <code>410 Gone</code>. Production me <code>code</code> column pe unique index (O(log n) lookup) + cache (Redis) hot links ke liye.</p></div>
+</div>
+<footer>Built by <a href="https://github.com/vanshkesar23" target="_blank" rel="noopener">Vansh Kesar</a> · Data sirf tumhare browser ke localStorage me hai · QR via api.qrserver.com</footer>
+</div>
+
+<div class="modal" id="modal"><div class="box"><div style="font-size:34px" id="mIcon">↪️</div><h2 id="mTitle">Redirecting…</h2><div class="spin" id="mSpin"></div><p class="small" id="mBody"></p><div class="actions" style="justify-content:center"><button class="ghost" id="mOpen">Open destination ↗</button><button class="ghost" id="mClose">Cancel</button></div></div></div>
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id), KEY='snip.links.v1', DOMAIN='https://snip.link/';
+const B62='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const REFERRERS=['Direct','Google','Instagram','Twitter / X','LinkedIn','WhatsApp','YouTube'];
+const DEVICES=['Mobile','Desktop','Tablet'];
+let links=load(), selected=null, pendingOpen=null;
+
+function base62Encode(n){if(n===0)return'0';let s='';while(n>0){s=B62[n%62]+s;n=Math.floor(n/62)}return s}
+function genCode(){let c;do{c=base62Encode(Date.now()%100000000 + Math.floor(Math.random()*900000))}while(links.some(l=>l.code===c));return c}
+function deviceFromUA(){const ua=navigator.userAgent;if(/iPad|Tablet/i.test(ua))return'Tablet';if(/Mobi|Android|iPhone/i.test(ua))return'Mobile';return'Desktop'}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(d))return d}catch(e){} return seed()}
+function save(){localStorage.setItem(KEY,JSON.stringify(links))}
+function seed(){const now=Date.now(),day=864e5,mk=(code,url,alias,daysAgo,expDays,n)=>{const clicks=[];for(let i=0;i<n;i++)clicks.push({ts:now-Math.floor(Math.random()*daysAgo)*day-Math.floor(Math.random()*8e7),referrer:REFERRERS[Math.floor(Math.random()*REFERRERS.length)],device:DEVICES[Math.random()<.65?0:Math.random()<.85?1:2]});return{id:code,code,longUrl:url,alias:alias||'',createdAt:now-daysAgo*day,expiresAt:expDays?now+expDays*day:null,clicks:clicks.sort((a,b)=>a.ts-b.ts)}};
+ return [mk('srm30','https://www.srmist.edu.in/','srm30',6,24,42),mk('ghVansh','https://github.com/vanshkesar23','',5,null,27),mk(base62Encode(987654),'https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/302','',3,4,13)]}
+function isExpired(l){return l.expiresAt&&Date.now()>l.expiresAt}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmtDate(ts){return new Date(ts).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}
+function expiryBadge(l){if(!l.expiresAt)return'<span class="badge">∞ No expiry</span>';if(isExpired(l))return'<span class="badge exp">Expired</span>';const h=(l.expiresAt-Date.now())/36e5;return `<span class="badge ${h<24?'soon':''}">⏳ ${h<1?Math.ceil(h*60)+' min':h<48?Math.ceil(h)+' hrs':Math.ceil(h/24)+' days'} left</span>`}
+function qrUrl(code,size=180){return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=8&data=${encodeURIComponent(DOMAIN+code)}`}
+
+function create(){
+ const raw=$('longUrl').value.trim(), alias=$('alias').value.trim(), err=$('err');err.textContent='';
+ let url;try{url=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);if(!url.hostname.includes('.'))throw 0}catch(e){err.textContent='⚠️ Valid URL daalo, e.g. https://example.com/page';return}
+ if(alias&&!/^[a-zA-Z0-9_-]{3,30}$/.test(alias)){err.textContent='⚠️ Alias: 3–30 chars, sirf letters, numbers, - aur _';return}
+ if(alias&&links.some(l=>l.code.toLowerCase()===alias.toLowerCase())){err.textContent=`⚠️ "${alias}" already taken hai — dusra alias try karo.`;return}
+ const code=alias||genCode(), exp=+$('expiry').value;
+ const link={id:Date.now().toString(36),code,longUrl:url.href,alias,createdAt:Date.now(),expiresAt:exp?Date.now()+exp:null,clicks:[]};
+ links.unshift(link);selected=code;save();render();
+ $('result').className='result show';
+ $('result').innerHTML=`<img src="${qrUrl(code,140)}" width="110" height="110" alt="QR code for ${esc(code)}"><div style="flex:1;min-width:220px"><div class="small">Your short link ${alias?'(custom alias)':'(Base62 code)'}</div><div class="short">${DOMAIN}${esc(code)}</div><div class="small" style="word-break:break-all">→ ${esc(url.href)}</div><div class="actions"><button class="ghost" onclick="copyLink('${esc(code)}')">📋 Copy</button><button class="ghost" onclick="simulate('${esc(code)}')">▶ Simulate redirect</button><a class="ghost" style="text-decoration:none" href="${qrUrl(code,512)}" target="_blank" rel="noopener">⬇ QR PNG</a></div></div>`;
+ toast('✅ Short link ready: '+DOMAIN+code);$('longUrl').value='';$('alias').value='';
+}
+window.copyLink=async code=>{try{await navigator.clipboard.writeText(DOMAIN+code);toast('📋 Copied: '+DOMAIN+code)}catch(e){toast(DOMAIN+code)}};
+window.simulate=code=>{
+ const l=links.find(x=>x.code===code);if(!l)return;selected=code;
+ $('modal').classList.add('show');pendingOpen=null;
+ if(isExpired(l)){$('mIcon').textContent='🚫';$('mTitle').textContent='410 Gone — link expired';$('mSpin').style.display='none';$('mBody').textContent=DOMAIN+code+' expire ho chuka hai. Click record nahi hua.';$('mOpen').style.display='none';render();return}
+ const referrer=REFERRERS[Math.floor(Math.random()*REFERRERS.length)], device=deviceFromUA();
+ l.clicks.push({ts:Date.now(),referrer,device});save();
+ $('mIcon').textContent='↪️';$('mTitle').textContent='302 Redirect';$('mSpin').style.display='block';$('mOpen').style.display='';
+ $('mBody').innerHTML=`<b>${DOMAIN}${esc(code)}</b> → ${esc(l.longUrl)}<br>Click recorded · Referrer: <b>${referrer}</b> (simulated) · Device: <b>${device}</b>`;
+ pendingOpen=l.longUrl;render();
+};
+window.delLink=(code,ev)=>{ev.stopPropagation();if(!confirm('Delete '+DOMAIN+code+' ?'))return;links=links.filter(l=>l.code!==code);if(selected===code)selected=null;save();render();toast('🗑 Deleted '+code)};
+window.selectLink=code=>{selected=selected===code?null:code;render()};
+
+function scoped(){return selected?links.filter(l=>l.code===selected):links}
+function render(){
+ const today=new Date();today.setHours(0,0,0,0);
+ $('stLinks').textContent=links.length;
+ $('stClicks').textContent=links.reduce((a,l)=>a+l.clicks.length,0);
+ $('stToday').textContent=links.reduce((a,l)=>a+l.clicks.filter(c=>c.ts>=today).length,0);
+ $('stExpired').textContent=links.filter(isExpired).length;
+ const q=$('search').value.toLowerCase(), sort=$('sort').value;
+ let list=links.filter(l=>l.code.toLowerCase().includes(q)||l.longUrl.toLowerCase().includes(q));
+ list.sort((a,b)=>sort==='clicks'?b.clicks.length-a.clicks.length:sort==='old'?a.createdAt-b.createdAt:b.createdAt-a.createdAt);
+ $('links').innerHTML=list.length?list.map(l=>`<div class="link ${selected===l.code?'sel':''}" onclick="selectLink('${esc(l.code)}')">
+  <div style="min-width:0"><div><span class="code">${DOMAIN}${esc(l.code)}</span> ${expiryBadge(l)}</div><div class="long">${esc(l.longUrl)}</div><div class="small">Created ${fmtDate(l.createdAt)}${l.expiresAt?' · Expires '+fmtDate(l.expiresAt):''}</div>
+  <div class="actions"><button class="iconbtn" onclick="event.stopPropagation();copyLink('${esc(l.code)}')">📋 Copy</button><button class="iconbtn" onclick="event.stopPropagation();simulate('${esc(l.code)}')">▶ Redirect</button><a class="iconbtn" style="text-decoration:none" href="${qrUrl(l.code,512)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">▦ QR</a><button class="iconbtn" onclick="delLink('${esc(l.code)}',event)">🗑</button></div></div>
+  <div class="clicks"><b>${l.clicks.length}</b><span>clicks</span></div></div>`).join('')
+  :'<div class="empty">Koi link nahi mila. Upar se pehla short link banao 👆</div>';
+ $('analyticsTitle').textContent=selected?('Link: '+DOMAIN+selected):'All links combined';
+ drawChart();breakdown('referrers','referrer');breakdown('devices','device');
+ const recent=scoped().flatMap(l=>l.clicks.map(c=>({...c,code:l.code}))).sort((a,b)=>b.ts-a.ts).slice(0,6);
+ $('recent').innerHTML=recent.length?recent.map(c=>`<div style="padding:6px 0;border-bottom:1px solid #ffffff10"><b style="color:var(--acc2)">${esc(c.code)}</b> · ${new Date(c.ts).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} · ${esc(c.referrer)} · ${esc(c.device)}</div>`).join(''):'<div class="empty">Abhi koi click nahi — ▶ Redirect dabao.</div>';
+}
+function breakdown(el,key){
+ const counts={};scoped().forEach(l=>l.clicks.forEach(c=>counts[c[key]]=(counts[c[key]]||0)+1));
+ const rows=Object.entries(counts).sort((a,b)=>b[1]-a[1]), max=rows[0]?.[1]||1;
+ $(el).innerHTML=rows.length?rows.map(([k,v])=>`<div class="bar-row"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${v/max*100}%"></div></div><b>${v}</b></div>`).join(''):'<p class="small">No data yet.</p>';
+}
+function drawChart(){
+ const days=+$('range').value, cv=$('chart'), dpr=devicePixelRatio||1;
+ const W=cv.clientWidth||600,H=230;cv.width=W*dpr;cv.height=H*dpr;
+ const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,W,H);
+ const data=[],labels=[],now=new Date();now.setHours(0,0,0,0);
+ for(let i=days-1;i>=0;i--){const start=now-i*864e5;labels.push(fmtDate(start));data.push(scoped().reduce((a,l)=>a+l.clicks.filter(c=>c.ts>=start&&c.ts<start+864e5).length,0))}
+ const max=Math.max(...data,1),padL=30,padB=26,padT=18,cw=W-padL-10,ch=H-padB-padT,bw=cw/days;
+ ctx.strokeStyle='#ffffff18';ctx.fillStyle='#9a9ac0';ctx.font='11px system-ui';ctx.textAlign='right';
+ for(let g=0;g<=4;g++){const y=padT+ch-(ch*g/4);ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(W-10,y);ctx.stroke();ctx.fillText(Math.round(max*g/4),padL-6,y+4)}
+ const grad=ctx.createLinearGradient(0,padT,0,H-padB);grad.addColorStop(0,'#00d4ff');grad.addColorStop(1,'#7c5cff');
+ data.forEach((v,i)=>{const h=v/max*ch,x=padL+i*bw+bw*.18,y=padT+ch-h;ctx.fillStyle=grad;ctx.beginPath();ctx.roundRect(x,y,bw*.64,Math.max(h,2),5);ctx.fill();
+  ctx.fillStyle='#f4f4ff';ctx.textAlign='center';if(v)ctx.fillText(v,x+bw*.32,y-5);
+  ctx.fillStyle='#9a9ac0';if(days<=14||i%5===0)ctx.fillText(labels[i],x+bw*.32,H-8)});
+}
+$('createBtn').onclick=create;
+$('longUrl').addEventListener('keydown',e=>{if(e.key==='Enter')create()});
+$('search').oninput=render;$('sort').onchange=render;$('range').onchange=drawChart;
+$('allBtn').onclick=()=>{selected=null;render()};
+$('mClose').onclick=()=>$('modal').classList.remove('show');
+$('mOpen').onclick=()=>{if(pendingOpen)window.open(pendingOpen,'_blank','noopener');$('modal').classList.remove('show')};
+$('exportBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(links,null,2)],{type:'application/json'}));a.download='snip-links.json';a.click();toast('⬇ Exported snip-links.json')};
+$('seedBtn').onclick=()=>{links=seed();selected=null;save();render();toast('↺ Demo data restored')};
+$('clearBtn').onclick=()=>{if(confirm('Saare links delete kar dein?')){links=[];selected=null;save();render()}};
+addEventListener('resize',drawChart);
+save();render();
+</script></body></html>
